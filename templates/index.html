@@ -1,0 +1,501 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block pagetitle %}Dashboard Analisis ABSA{% endblock %}
+
+{% block content %}
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg">
+    <div class="stat-card" style="--glow-color: var(--primary)">
+      <div class="stat-icon primary"><i class="bi bi-chat-left-text-fill"></i></div>
+      <div>
+        <div class="stat-value" data-count="{{ total }}">0</div>
+        <div class="stat-label">Total Ulasan</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="stat-card" style="--glow-color: {{ colors.Positif }}">
+      <div class="stat-icon" style="background: {{ colors.Positif }}22; color: {{ colors.Positif }};"><i class="bi bi-emoji-smile-fill"></i></div>
+      <div>
+        <div class="stat-value" data-count="{{ pos }}">0</div>
+        <div class="stat-label">Ulasan Positif</div>
+        <span class="stat-badge" style="background: {{ colors.Positif }}22; color: {{ colors.Positif }};">{{ pos_pct }}%</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="stat-card" style="--glow-color: {{ colors.Netral }}">
+      <div class="stat-icon" style="background: {{ colors.Netral }}33; color: #d4a017;"><i class="bi bi-emoji-neutral-fill"></i></div>
+      <div>
+        <div class="stat-value" data-count="{{ net }}">0</div>
+        <div class="stat-label">Ulasan Netral</div>
+        <span class="stat-badge" style="background: {{ colors.Netral }}33; color: #d4a017;">{{ net_pct }}%</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="stat-card" style="--glow-color: {{ colors.Negatif }}">
+      <div class="stat-icon" style="background: {{ colors.Negatif }}22; color: {{ colors.Negatif }};"><i class="bi bi-emoji-frown-fill"></i></div>
+      <div>
+        <div class="stat-value" data-count="{{ neg }}">0</div>
+        <div class="stat-label">Ulasan Negatif</div>
+        <span class="stat-badge" style="background: {{ colors.Negatif }}22; color: {{ colors.Negatif }};">{{ neg_pct }}%</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-lg">
+    <div class="stat-card" style="--glow-color: var(--purple)">
+      <div class="stat-icon purple"><i class="bi bi-grid-3x3-gap-fill"></i></div>
+      <div>
+        <div class="stat-value">3</div>
+        <div class="stat-label">Aspek Dianalisis</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Distribusi Sentimen</div>
+          <div class="chart-sub">Keseluruhan ulasan</div>
+        </div>
+        <div class="chart-icon"><i class="bi bi-pie-chart-fill"></i></div>
+      </div>
+      <canvas id="pieOverall" height="200"></canvas>
+      <div class="chart-insight mt-3">
+        <i class="bi bi-info-circle-fill me-1" style="color: var(--primary);"></i>
+        <span>Dari <strong>{{ total }}</strong> ulasan, <strong style="color:{{ colors.Positif }};">{{ pos_pct }}% positif</strong>, <strong style="color:#d4a017;">{{ net_pct }}% netral</strong>, dan <strong style="color:{{ colors.Negatif }};">{{ neg_pct }}% negatif</strong>. Sentimen negatif yang cukup signifikan ({{ neg_pct }}%) menunjukkan masih banyak keluhan yang perlu diperhatikan oleh penyedia layanan.</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Sentimen per Aplikasi</div>
+          <div class="chart-sub">Positif vs Netral vs Negatif tiap aplikasi</div>
+        </div>
+        <div class="chart-icon"><i class="bi bi-bar-chart-fill"></i></div>
+      </div>
+      <canvas id="barSentimenApp" height="200"></canvas>
+      <div class="chart-insight mt-3">
+        <i class="bi bi-info-circle-fill me-1" style="color: var(--primary);"></i>
+        <span>Aplikasi <strong style="color:{{ colors.Akulaku }};">Akulaku</strong> memiliki jumlah sentimen negatif tertinggi (<strong>{{ app_stats[1]['negatif'] if app_stats|length > 1 else 0 }} ulasan</strong>), sementara <strong style="color:{{ colors.Kredivo }};">Kredivo</strong> menunjukkan keseimbangan yang lebih baik antara ulasan positif dan negatif.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-3 mb-4">
+  <div class="col-md-7">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Distribusi Aspek</div>
+          <div class="chart-sub">Jumlah ulasan per aspek</div>
+        </div>
+        <div class="chart-icon"><i class="bi bi-diagram-3-fill"></i></div>
+      </div>
+      <canvas id="barAspek" height="200"></canvas>
+      <div class="chart-insight mt-3">
+        <i class="bi bi-info-circle-fill me-1" style="color: var(--primary);"></i>
+        <span>Aspek <strong style="color:{{ colors.Bunga }};">Bunga</strong> paling sering dibahas (<strong>{{ aspek_counts.Bunga if aspek_counts.Bunga else 0 }}</strong> ulasan), diikuti <strong style="color:{{ colors.Penagihan }};">Penagihan</strong> (<strong>{{ aspek_counts.Penagihan if aspek_counts.Penagihan else 0 }}</strong>) dan <strong style="color:{{ colors['Privasi Data'] }};">Privasi Data</strong> (<strong>{{ aspek_counts['Privasi Data'] if aspek_counts['Privasi Data'] else 0 }}</strong>). Ini menunjukkan bahwa bunga adalah perhatian utama pengguna pinjaman online.</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-5">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Volume per Aplikasi</div>
+          <div class="chart-sub">Proporsi jumlah ulasan</div>
+        </div>
+        <div class="chart-icon"><i class="bi bi-donut"></i></div>
+      </div>
+      <canvas id="doughnutApp" height="200"></canvas>
+      <div class="chart-insight mt-3">
+        <i class="bi bi-info-circle-fill me-1" style="color: var(--primary);"></i>
+        <span>Ketiga aplikasi memiliki volume ulasan yang relatif seimbang dalam dataset ini.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Word Cloud Section -->
+<div class="section-hdr mt-4">
+    <h5>
+        <i class="bi bi-cloud-fill me-2" style="color: var(--primary)"></i>
+        Word Cloud - Analisis Kata Terpopuler
+    </h5>
+    <p>Visualisasi kata yang paling sering muncul dalam ulasan pengguna berdasarkan sentimen</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Wordcloud Positif -->
+    <div class="col-md-4">
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">
+                        <i class="bi bi-emoji-smile-fill me-1" style="color: {{ colors.Positif }};"></i> Positif
+                    </div>
+                </div>
+            </div>
+            <div id="wordcloudPositif" class="text-center" style="min-height: 250px; display: flex; align-items: center; justify-content: center;">
+                <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+            </div>
+            <div id="insightPositif" class="chart-insight mt-2" style="display: none;">
+                <i class="bi bi-info-circle-fill me-1" style="color: {{ colors.Positif }};"></i>
+                <span style="font-size: 0.85rem;">Top: <span id="topPositifWords"></span></span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Wordcloud Netral -->
+    <div class="col-md-4">
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">
+                        <i class="bi bi-emoji-neutral-fill me-1" style="color: #d4a017;"></i> Netral
+                    </div>
+                </div>
+            </div>
+            <div id="wordcloudNetral" class="text-center" style="min-height: 250px; display: flex; align-items: center; justify-content: center;">
+                <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+            </div>
+            <div id="insightNetral" class="chart-insight mt-2" style="display: none;">
+                <i class="bi bi-info-circle-fill me-1" style="color: #d4a017;"></i>
+                <span style="font-size: 0.85rem;">Top: <span id="topNetralWords"></span></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wordcloud Negatif -->
+    <div class="col-md-4">
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">
+                        <i class="bi bi-emoji-frown-fill me-1" style="color: {{ colors.Negatif }};"></i> Negatif
+                    </div>
+                </div>
+            </div>
+            <div id="wordcloudNegatif" class="text-center" style="min-height: 250px; display: flex; align-items: center; justify-content: center;">
+                <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+            </div>
+            <div id="insightNegatif" class="chart-insight mt-2" style="display: none;">
+                <i class="bi bi-info-circle-fill me-1" style="color: {{ colors.Negatif }};"></i>
+                <span style="font-size: 0.85rem;">Top: <span id="topNegatifWords"></span></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- App Summary -->
+<div class="section-hdr">
+  <h5><i class="bi bi-phone-fill me-2" style="color:var(--primary)"></i>Ringkasan per Aplikasi</h5>
+  <p>Komposisi sentimen tiap aplikasi pinjaman online</p>
+</div>
+<div class="row g-3 mb-4">
+  {% for a in app_stats %}
+  <div class="col-md-4">
+    <div class="app-card">
+      <div class="app-name-badge" style="background: linear-gradient(135deg, {{ a.color }}, {{ a.color }}99)">
+        <i class="bi bi-phone-fill"></i> {{ a.name }}
+      </div>
+      <div class="app-row">
+        <span style="color:var(--text-muted)">Total Ulasan</span>
+        <strong>{{ "{:,}".format(a.total) }}</strong>
+      </div>
+      <div class="app-row">
+        <span style="color:{{ colors.Positif }}"><i class="bi bi-plus-circle-fill me-1"></i>Positif</span>
+        <strong>{{ "{:,}".format(a.positif) }} · {{ a.pos_pct }}%</strong>
+      </div>
+      <div class="progress-bar-custom">
+        <div class="progress-fill" style="width:{{ a.pos_pct }}%; background:{{ colors.Positif }}"></div>
+      </div>
+      <div class="app-row">
+        <span style="color:#d4a017"><i class="bi bi-dash-circle me-1"></i>Netral</span>
+        <strong>{{ "{:,}".format(a.netral) }} · {{ a.net_pct }}%</strong>
+      </div>
+      <div class="progress-bar-custom">
+        <div class="progress-fill" style="width:{{ a.net_pct }}%; background:{{ colors.Netral }}"></div>
+      </div>
+      <div class="app-row">
+        <span style="color:{{ colors.Negatif }}"><i class="bi bi-dash-circle-fill me-1"></i>Negatif</span>
+        <strong>{{ "{:,}".format(a.negatif) }} · {{ a.neg_pct }}%</strong>
+      </div>
+      <div class="progress-bar-custom">
+        <div class="progress-fill" style="width:{{ a.neg_pct }}%; background:{{ colors.Negatif }}"></div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Kesimpulan -->
+<div class="kesimpulan-wrap">
+  <div class="kesimpulan-icon"><i class="bi bi-lightbulb-fill"></i></div>
+  <h5 class="fw-bold mb-3" style="color:var(--text)">Kesimpulan Otomatis</h5>
+  {% for k in kesimpulan %}
+  <div class="kesimpulan-item">{{ k | safe }}</div>
+  {% endfor %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ==========================================
+// WARNA KONSISTEN DARI BACKEND
+// ==========================================
+const APP_COLORS = {
+    'Kredivo': '{{ colors.Kredivo }}',
+    'Akulaku': '{{ colors.Akulaku }}',
+    'Easycash': '{{ colors.Easycash }}'
+};
+
+const ASPEK_COLORS = {
+    'Bunga': '{{ colors.Bunga }}',
+    'Penagihan': '{{ colors.Penagihan }}',
+    'Privasi Data': '{{ colors["Privasi Data"] }}'
+};
+
+const SENTIMEN_COLORS = {
+    'Positif': '{{ colors.Positif }}',
+    'Netral': '{{ colors.Netral }}',
+    'Negatif': '{{ colors.Negatif }}'
+};
+
+// ==========================================
+// LOAD DATA & RENDER CHARTS
+// ==========================================
+document.addEventListener('DOMContentLoaded', async () => {
+  const [overview, sApp] = await Promise.all([
+    fetch('/api/overview').then(r => r.json()),
+    fetch('/api/sentimen_per_app').then(r => r.json()),
+  ]);
+
+  const apps = Object.keys(sApp);
+  const appColorList = apps.map(function(app) { return APP_COLORS[app]; });
+
+  // Pie Overall (3 Kelas)
+  new Chart(document.getElementById('pieOverall'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Negatif', 'Netral', 'Positif'],
+      datasets: [{
+        data: [overview.negatif, overview.netral, overview.positif],
+        backgroundColor: [SENTIMEN_COLORS.Negatif, SENTIMEN_COLORS.Netral, SENTIMEN_COLORS.Positif],
+        borderWidth: 0,
+        hoverOffset: 10
+      }]
+    },
+    options: {
+      cutout: '68%',
+      responsive: true,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            usePointStyle: true,
+            pointStyle: 'circle',
+            padding: 15
+          }
+        }
+      }
+    }
+  });
+
+  // Bar Sentimen per Aplikasi (3 Kelas)
+  new Chart(document.getElementById('barSentimenApp'), {
+    type: 'bar',
+    data: {
+      labels: apps,
+      datasets: [
+        {
+          label: 'Negatif',
+          data: apps.map(function(app) { return sApp[app].Negatif; }),
+          backgroundColor: SENTIMEN_COLORS.Negatif,
+          borderRadius: 4,
+          borderSkipped: false
+        },
+        {
+          label: 'Netral',
+          data: apps.map(function(app) { return sApp[app].Netral; }),
+          backgroundColor: SENTIMEN_COLORS.Netral,
+          borderRadius: 4,
+          borderSkipped: false
+        },
+        {
+          label: 'Positif',
+          data: apps.map(function(app) { return sApp[app].Positif; }),
+          backgroundColor: SENTIMEN_COLORS.Positif,
+          borderRadius: 4,
+          borderSkipped: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: {
+            usePointStyle: true,
+            pointStyle: 'circle',
+            padding: 15
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,.05)' }
+        }
+      }
+    }
+  });
+
+  // Bar Aspek (Horizontal)
+  const aspeks = Object.keys(overview.per_aspek);
+  const aspekColorList = aspeks.map(function(a) { return ASPEK_COLORS[a]; });
+
+  new Chart(document.getElementById('barAspek'), {
+    type: 'bar',
+    data: {
+      labels: aspeks,
+      datasets: [{
+        label: 'Jumlah Ulasan',
+        data: aspeks.map(function(a) { return overview.per_aspek[a]; }),
+        backgroundColor: aspekColorList,
+        borderRadius: 10,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,.05)' }
+        },
+        y: {
+          grid: { display: false }
+        }
+      }
+    }
+  });
+
+  // Doughnut Volume per Aplikasi
+  const appNames = Object.keys(overview.per_app);
+  const appData = appNames.map(function(a) { return overview.per_app[a]; });
+
+  new Chart(document.getElementById('doughnutApp'), {
+    type: 'doughnut',
+    data: {
+      labels: appNames,
+      datasets: [{
+        data: appData,
+        backgroundColor: appColorList,
+        borderWidth: 0,
+        hoverOffset: 10
+      }]
+    },
+    options: {
+      cutout: '62%',
+      responsive: true,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            usePointStyle: true,
+            pointStyle: 'circle',
+            padding: 15
+          }
+        }
+      }
+    }
+  });
+});
+
+// ==========================================
+// WORD CLOUD
+// ==========================================
+async function loadWordCloud() {
+    try {
+        const response = await fetch('/api/wordcloud');
+        const data = await response.json();
+
+        // 1. Positif
+        const positifContainer = document.getElementById('wordcloudPositif');
+        const insightPositif = document.getElementById('insightPositif');
+        const topPositifWords = document.getElementById('topPositifWords');
+
+        if (data.positif && data.positif.image) {
+            positifContainer.innerHTML = `<img src="data:image/png;base64,${data.positif.image}" alt="Word Cloud Positif" style="max-width: 100%; height: auto; border-radius: 12px;">`;
+            if (data.positif.top_words && data.positif.top_words.length > 0) {
+                const words = data.positif.top_words.map(function(w) {
+                    return `<span style="color: ${SENTIMEN_COLORS.Positif}; font-weight: 600;">${w[0]}</span> (${w[1]})`;
+                }).join(', ');
+                topPositifWords.innerHTML = words;
+                insightPositif.style.display = 'block';
+            }
+        }
+
+        // 2. Netral
+        const netralContainer = document.getElementById('wordcloudNetral');
+        const insightNetral = document.getElementById('insightNetral');
+        const topNetralWords = document.getElementById('topNetralWords');
+
+        if (data.netral && data.netral.image) {
+            netralContainer.innerHTML = `<img src="data:image/png;base64,${data.netral.image}" alt="Word Cloud Netral" style="max-width: 100%; height: auto; border-radius: 12px;">`;
+            if (data.netral.top_words && data.netral.top_words.length > 0) {
+                const words = data.netral.top_words.map(function(w) {
+                    return `<span style="color: #d4a017; font-weight: 600;">${w[0]}</span> (${w[1]})`;
+                }).join(', ');
+                topNetralWords.innerHTML = words;
+                insightNetral.style.display = 'block';
+            }
+        }
+
+        // 3. Negatif
+        const negatifContainer = document.getElementById('wordcloudNegatif');
+        const insightNegatif = document.getElementById('insightNegatif');
+        const topNegatifWords = document.getElementById('topNegatifWords');
+
+        if (data.negatif && data.negatif.image) {
+            negatifContainer.innerHTML = `<img src="data:image/png;base64,${data.negatif.image}" alt="Word Cloud Negatif" style="max-width: 100%; height: auto; border-radius: 12px;">`;
+            if (data.negatif.top_words && data.negatif.top_words.length > 0) {
+                const words = data.negatif.top_words.map(function(w) {
+                    return `<span style="color: ${SENTIMEN_COLORS.Negatif}; font-weight: 600;">${w[0]}</span> (${w[1]})`;
+                }).join(', ');
+                topNegatifWords.innerHTML = words;
+                insightNegatif.style.display = 'block';
+            }
+        }
+    } catch (error) {
+        console.error('Error loading word cloud:', error);
+        document.getElementById('wordcloudPositif').innerHTML = '<p class="text-muted">Gagal memuat word cloud</p>';
+        document.getElementById('wordcloudNetral').innerHTML  = '<p class="text-muted">Gagal memuat word cloud</p>';
+        document.getElementById('wordcloudNegatif').innerHTML = '<p class="text-muted">Gagal memuat word cloud</p>';
+    }
+}
+
+// Panggil fungsi word cloud
+loadWordCloud();
+</script>
+{% endblock %}

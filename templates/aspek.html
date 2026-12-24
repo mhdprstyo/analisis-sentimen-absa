@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+
+{% block title %}Analisis Aspek{% endblock %}
+{% block pagetitle %}Analisis Aspek{% endblock %}
+
+{% block content %}
+
+<div class="page-hdr">
+    <div class="page-hdr-icon">
+        <i class="bi bi-diagram-3"></i>
+    </div>
+    <div>
+        <h4>Analisis Aspek</h4>
+        <p>Analisis sentimen berdasarkan aspek Bunga, Penagihan, dan Privasi Data dari <strong>8.705</strong> ulasan</p>
+    </div>
+</div>
+
+<!-- Statistik -->
+<div class="row g-3 mb-4 align-items-stretch">
+    <div class="col-lg-4 col-md-4">
+        <div class="stat-card aspek-stat-card">
+            <div class="stat-icon warning">
+                <i class="bi bi-chat-square-text-fill"></i>
+            </div>
+            <div>
+                <div class="stat-value" id="aspekTerbanyak">-</div>
+                <div class="stat-label">
+                    Aspek Terbanyak Dibahas
+                </div>
+                <span class="stat-badge warning" id="aspekTerbanyakCount">-</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 col-md-4">
+        <div class="stat-card aspek-stat-card">
+            <div class="stat-icon danger">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div>
+                <div class="stat-value" id="aspekNegatif">-</div>
+                <div class="stat-label">
+                    Aspek Paling Negatif
+                </div>
+                <span class="stat-badge danger" id="aspekNegatifCount">-</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 col-md-4">
+        <div class="stat-card aspek-stat-card">
+            <div class="stat-icon primary">
+                <i class="bi bi-grid-3x3-gap-fill"></i>
+            </div>
+            <div>
+                <div class="stat-value">3</div>
+                <div class="stat-label">
+                    Jumlah Aspek
+                </div>
+                <span class="stat-badge primary">Bunga · Penagihan · Privasi</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Grafik -->
+<div class="chart-card">
+    <div class="chart-header">
+        <div>
+            <div class="chart-title">
+                Sentimen per Aspek
+            </div>
+            <div class="chart-sub">
+                Distribusi sentimen positif, netral, dan negatif pada setiap aspek
+            </div>
+        </div>
+    </div>
+    <div style="height:420px;">
+        <canvas id="aspekChart"></canvas>
+    </div>
+    <!-- INSIGHT GRAFIK -->
+    <div class="chart-insight mt-3">
+        <i class="bi bi-info-circle-fill me-1" style="color: var(--primary);"></i>
+        <span>Aspek <strong style="color:{{ colors.Bunga }};">Bunga</strong> memiliki total ulasan terbanyak (<strong id="bungaTotal">-</strong> ulasan), dengan <strong id="bungaPositif">-</strong> positif, <strong id="bungaNetral">-</strong> netral, dan <strong id="bungaNegatif">-</strong> negatif. Aspek <strong style="color:{{ colors.PrivasiData }};">Privasi Data</strong> memiliki volume paling sedikit namun proporsi negatif yang cukup tinggi.</span>
+    </div>
+</div>
+
+<!-- Insight Per Aplikasi -->
+<div class="section-hdr mt-4">
+    <h5>
+        <i class="bi bi-lightbulb-fill me-2" style="color:var(--primary)"></i>
+        Insight Aspek per Aplikasi
+    </h5>
+    <p>Aspek dominan positif, netral, dan negatif pada setiap aplikasi</p>
+</div>
+
+<div class="row g-3" id="insightCards">
+</div>
+
+<!-- Kesimpulan -->
+<div class="kesimpulan-wrap mt-4">
+    <div class="kesimpulan-icon">
+        <i class="bi bi-journal-text"></i>
+    </div>
+    <h5 class="fw-bold mb-3">
+        Kesimpulan Otomatis
+    </h5>
+    <div id="kesimpulanAspek"></div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+// ==========================================
+// WARNA KONSISTEN DARI BACKEND
+// ==========================================
+const ASPEK_COLORS = {
+    'Bunga': '{{ colors.Bunga }}',
+    'Penagihan': '{{ colors.Penagihan }}',
+    'Privasi Data': '{{ colors["Privasi Data"] }}'
+};
+
+const APP_COLORS = {
+    'Kredivo': '{{ colors.Kredivo }}',
+    'Akulaku': '{{ colors.Akulaku }}',
+    'Easycash': '{{ colors.Easycash }}'
+};
+
+const SENTIMEN_COLORS = {
+    'Positif': '{{ colors.Positif }}',
+    'Netral': '{{ colors.Netral }}',
+    'Negatif': '{{ colors.Negatif }}'
+};
+
+// ==========================================
+// MAIN FUNCTION
+// ==========================================
+async function loadAspek() {
+
+    const aspekData = await fetch('/api/sentimen_per_aspek').then(r => r.json());
+    const aspek = Object.keys(aspekData);
+
+    // ==========================
+    // STATISTIK
+    // ==========================
+    let aspekTerbanyak = '';
+    let totalTerbanyak = 0;
+    let aspekNegatif = '';
+    let totalNegatif = 0;
+
+    aspek.forEach(function(a) {
+        const total = aspekData[a].Positif + aspekData[a].Netral + aspekData[a].Negatif;
+        if (total > totalTerbanyak) {
+            totalTerbanyak = total;
+            aspekTerbanyak = a;
+        }
+        if (aspekData[a].Negatif > totalNegatif) {
+            totalNegatif = aspekData[a].Negatif;
+            aspekNegatif = a;
+        }
+    });
+
+    document.getElementById('aspekTerbanyak').textContent = aspekTerbanyak;
+    document.getElementById('aspekTerbanyakCount').textContent = totalTerbanyak.toLocaleString('id-ID') + ' ulasan';
+    
+    document.getElementById('aspekNegatif').textContent = aspekNegatif;
+    document.getElementById('aspekNegatifCount').textContent = totalNegatif.toLocaleString('id-ID') + ' ulasan negatif';
+
+    // ==========================
+    // UPDATE INSIGHT GRAFIK
+    // ==========================
+    document.getElementById('bungaTotal').textContent = (aspekData['Bunga'].Positif + aspekData['Bunga'].Netral + aspekData['Bunga'].Negatif).toLocaleString('id-ID');
+    document.getElementById('bungaPositif').textContent = aspekData['Bunga'].Positif.toLocaleString('id-ID');
+    document.getElementById('bungaNetral').textContent = aspekData['Bunga'].Netral.toLocaleString('id-ID');
+    document.getElementById('bungaNegatif').textContent = aspekData['Bunga'].Negatif.toLocaleString('id-ID');
+
+    // ==========================
+    // GRAFIK SENTIMEN PER ASPEK
+    // ==========================
+    new Chart(
+        document.getElementById('aspekChart'),
+        {
+            type: 'bar',
+            data: {
+                labels: aspek,
+                datasets: [
+                    {
+                        label: 'Negatif',
+                        data: aspek.map(function(a) { return aspekData[a].Negatif; }),
+                        backgroundColor: SENTIMEN_COLORS.Negatif,
+                        borderRadius: 6,
+                        borderSkipped: false
+                    },
+                    {
+                        label: 'Netral',
+                        data: aspek.map(function(a) { return aspekData[a].Netral; }),
+                        backgroundColor: SENTIMEN_COLORS.Netral,
+                        borderRadius: 6,
+                        borderSkipped: false
+                    },
+                    {
+                        label: 'Positif',
+                        data: aspek.map(function(a) { return aspekData[a].Positif; }),
+                        backgroundColor: SENTIMEN_COLORS.Positif,
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            padding: 20
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255,255,255,.05)'
+                        }
+                    }
+                }
+            }
+        }
+    );
+
+    // ==========================
+    // INSIGHT PER APLIKASI
+    // ==========================
+    const apps = ['Kredivo', 'Akulaku', 'Easycash'];
+    const container = document.getElementById('insightCards');
+    container.innerHTML = '';
+
+    for (let i = 0; i < apps.length; i++) {
+        const app = apps[i];
+        const data = await fetch('/api/aspek_sentimen_app/' + app).then(r => r.json());
+        
+        const aspekList = Object.keys(data).map(function(aspek) {
+            return {
+                name: aspek,
+                positif: data[aspek].Positif,
+                netral: data[aspek].Netral,
+                negatif: data[aspek].Negatif,
+                total: data[aspek].Positif + data[aspek].Netral + data[aspek].Negatif
+            };
+        });
+
+        // Cari aspek dominan Positif
+        let topPositif = aspekList[0];
+        for (let j = 1; j < aspekList.length; j++) {
+            if (aspekList[j].positif > topPositif.positif) {
+                topPositif = aspekList[j];
+            }
+        }
+
+        // Cari aspek dominan Netral
+        let topNetral = aspekList[0];
+        for (let j = 1; j < aspekList.length; j++) {
+            if (aspekList[j].netral > topNetral.netral) {
+                topNetral = aspekList[j];
+            }
+        }
+
+        // Cari aspek dominan Negatif
+        let topNegatif = aspekList[0];
+        for (let j = 1; j < aspekList.length; j++) {
+            if (aspekList[j].negatif > topNegatif.negatif) {
+                topNegatif = aspekList[j];
+            }
+        }
+
+        const appColor = APP_COLORS[app];
+        
+        // Total per kategori sentimen untuk bar progress
+        let totalPositifSum = 0;
+        let totalNetralSum = 0;
+        let totalNegatifSum = 0;
+        for (let j = 0; j < aspekList.length; j++) {
+            totalPositifSum += aspekList[j].positif;
+            totalNetralSum += aspekList[j].netral;
+            totalNegatifSum += aspekList[j].negatif;
+        }
+
+        container.innerHTML += `
+        <div class="col-md-4">
+            <div class="app-card">
+                <div class="app-name-badge" style="background: linear-gradient(135deg, ${appColor}, ${appColor}99)">
+                    <i class="bi bi-phone-fill"></i> ${app}
+                </div>
+                
+                <!-- Baris Positif -->
+                <div class="app-row mt-3">
+                    <span style="color:${SENTIMEN_COLORS.Positif};">
+                        <i class="bi bi-emoji-smile-fill me-1"></i>Positif Dominan
+                    </span>
+                    <div class="text-end">
+                        <span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:${ASPEK_COLORS[topPositif.name]}; margin-right:4px;"></span>
+                        <strong>${topPositif.name}</strong>
+                        <span class="text-muted ms-1">(${topPositif.positif.toLocaleString('id-ID')})</span>
+                    </div>
+                </div>
+                <div class="progress-bar-custom mt-1 mb-2">
+                    <div class="progress-fill" style="width: ${totalPositifSum > 0 ? (topPositif.positif / totalPositifSum * 100).toFixed(0) : 0}%; background: ${SENTIMEN_COLORS.Positif};"></div>
+                </div>
+
+                <!-- Baris Netral -->
+                <div class="app-row">
+                    <span style="color:#d4a017;">
+                        <i class="bi bi-emoji-neutral-fill me-1"></i>Netral Dominan
+                    </span>
+                    <div class="text-end">
+                        <span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:${ASPEK_COLORS[topNetral.name]}; margin-right:4px;"></span>
+                        <strong>${topNetral.name}</strong>
+                        <span class="text-muted ms-1">(${topNetral.netral.toLocaleString('id-ID')})</span>
+                    </div>
+                </div>
+                <div class="progress-bar-custom mt-1 mb-2">
+                    <div class="progress-fill" style="width: ${totalNetralSum > 0 ? (topNetral.netral / totalNetralSum * 100).toFixed(0) : 0}%; background: ${SENTIMEN_COLORS.Netral};"></div>
+                </div>
+
+                <!-- Baris Negatif -->
+                <div class="app-row">
+                    <span style="color:${SENTIMEN_COLORS.Negatif};">
+                        <i class="bi bi-emoji-frown-fill me-1"></i>Negatif Dominan
+                    </span>
+                    <div class="text-end">
+                        <span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:${ASPEK_COLORS[topNegatif.name]}; margin-right:4px;"></span>
+                        <strong>${topNegatif.name}</strong>
+                        <span class="text-muted ms-1">(${topNegatif.negatif.toLocaleString('id-ID')})</span>
+                    </div>
+                </div>
+                <div class="progress-bar-custom mt-1 mb-2">
+                    <div class="progress-fill" style="width: ${totalNegatifSum > 0 ? (topNegatif.negatif / totalNegatifSum * 100).toFixed(0) : 0}%; background: ${SENTIMEN_COLORS.Negatif};"></div>
+                </div>
+
+            </div>
+        </div>
+        `;
+    }
+
+    // ==========================
+    // KESIMPULAN
+    // ==========================
+    const totalUlasan = 8705;
+    document.getElementById('kesimpulanAspek').innerHTML = `
+        <div class="kesimpulan-item">
+            <span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:${ASPEK_COLORS[aspekTerbanyak]}; margin-right:8px;"></span>
+            Aspek <strong>${aspekTerbanyak}</strong> menjadi topik yang paling sering dibahas oleh pengguna aplikasi pinjaman online dengan total <strong>${totalTerbanyak.toLocaleString('id-ID')}</strong> ulasan.
+        </div>
+        <div class="kesimpulan-item">
+            <span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:${ASPEK_COLORS[aspekNegatif]}; margin-right:8px;"></span>
+            Aspek <strong>${aspekNegatif}</strong> merupakan aspek yang paling banyak memperoleh sentimen negatif dengan <strong>${totalNegatif.toLocaleString('id-ID')}</strong> ulasan negatif.
+        </div>
+        <div class="kesimpulan-item">
+            <i class="bi bi-graph-up-arrow me-2" style="color:var(--success);"></i>
+            Dari total <strong>${totalUlasan.toLocaleString('id-ID')}</strong> ulasan yang dianalisis, aspek Bunga mendominasi pembahasan, diikuti Penagihan dan Privasi Data. Hal ini menunjukkan bahwa bunga dan penagihan adalah perhatian utama pengguna pinjaman online terlepas dari apakah ulasannya positif, netral, maupun negatif.
+        </div>
+    `;
+}
+
+loadAspek();
+</script>
+
+{% endblock %}

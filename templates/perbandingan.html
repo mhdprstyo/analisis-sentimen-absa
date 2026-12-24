@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+
+{% block title %}Perbandingan Aplikasi{% endblock %}
+{% block pagetitle %}Perbandingan Aplikasi{% endblock %}
+
+{% block content %}
+
+<div class="page-hdr">
+    <div class="page-hdr-icon">
+        <i class="bi bi-graph-up-arrow"></i>
+    </div>
+    <div>
+        <h4>Perbandingan Aplikasi Pinjaman Online</h4>
+        <p>Perbandingan sentimen pengguna Kredivo, Akulaku, dan Easycash berdasarkan <strong>8.705 ulasan</strong></p>
+    </div>
+</div>
+
+<!-- Grafik -->
+<div class="chart-card">
+    <div class="chart-header">
+        <div>
+            <div class="chart-title">Sentimen per Aplikasi</div>
+            <div class="chart-sub">
+                Perbandingan jumlah sentimen positif, netral, dan negatif
+            </div>
+        </div>
+    </div>
+    <div class="comparison-chart-wrap">
+        <canvas id="comparisonChart"></canvas>
+    </div>
+    <!-- INSIGHT GRAFIK -->
+    <div class="chart-insight mt-3">
+        <i class="bi bi-info-circle-fill me-1" style="color: var(--primary);"></i>
+        <span>Dari ketiga aplikasi, <strong style="color:{{ colors.Akulaku }};">Akulaku</strong> memiliki tingkat sentimen negatif tertinggi dengan <strong id="worstPercentDisplay">-</strong>%, sedangkan <strong style="color:{{ colors.Kredivo }};">Kredivo</strong> memiliki tingkat sentimen negatif terendah dengan <strong id="bestPercentDisplay">-</strong>%. Hal ini mengindikasikan bahwa <strong style="color:{{ colors.Kredivo }};">Kredivo</strong> lebih memuaskan penggunanya dibandingkan dua aplikasi lainnya.</span>
+    </div>
+</div>
+
+<!-- Statistik -->
+<div class="chart-card section-gap">
+    <div class="chart-header">
+        <div>
+            <div class="chart-title">Statistik Perbandingan</div>
+            <div class="chart-sub">
+                Ringkasan hasil analisis sentimen dari <strong>8.705</strong> ulasan
+            </div>
+        </div>
+    </div>
+    <div class="custom-table-wrap">
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>Aplikasi</th>
+                    <th>Positif</th>
+                    <th>Netral</th>
+                    <th>Negatif</th>
+                    <th>Total</th>
+                    <th>% Negatif</th>
+                    <th>Kepuasan</th>
+                </tr>
+            </thead>
+            <tbody id="comparisonTable"></tbody>
+        </table>
+    </div>
+    <!-- INSIGHT TABEL -->
+    <div class="table-insight mt-3">
+        <i class="bi bi-lightbulb-fill me-1" style="color: var(--warning);"></i>
+        <span><strong>Kesimpulan:</strong> <strong style="color:{{ colors.Kredivo }};">Kredivo</strong> memiliki persentase sentimen negatif terendah, menjadikannya aplikasi dengan tingkat kepuasan tertinggi di antara ketiganya. Sementara <strong style="color:{{ colors.Akulaku }};">Akulaku</strong> memiliki proporsi keluhan yang paling dominan.</span>
+    </div>
+</div>
+
+<!-- Insight -->
+<div class="kesimpulan-wrap section-gap">
+    <div class="kesimpulan-icon">
+        <i class="bi bi-lightbulb-fill"></i>
+    </div>
+    <h5 class="fw-bold mb-3">
+        Insight Perbandingan
+    </h5>
+    <div id="comparisonInsight"></div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+// ==========================================
+// WARNA KONSISTEN DARI BACKEND
+// ==========================================
+const APP_COLORS = {
+    'Kredivo': '{{ colors.Kredivo }}',
+    'Akulaku': '{{ colors.Akulaku }}',
+    'Easycash': '{{ colors.Easycash }}'
+};
+
+const SENTIMEN_COLORS = {
+    'Positif': '{{ colors.Positif }}',
+    'Netral': '{{ colors.Netral }}',
+    'Negatif': '{{ colors.Negatif }}'
+};
+
+// ==========================================
+// FETCH DATA & RENDER CHART
+// ==========================================
+fetch('/api/sentimen_per_app')
+.then(response => response.json())
+.then(data => {
+
+    const apps = Object.keys(data);
+
+    new Chart(
+        document.getElementById('comparisonChart'),
+        {
+            type: 'bar',
+            data: {
+                labels: apps,
+                datasets: [
+                    {
+                        label: 'Negatif',
+                        data: apps.map(app => data[app].Negatif),
+                        backgroundColor: SENTIMEN_COLORS.Negatif,
+                        borderRadius: 6,
+                        borderSkipped: false
+                    },
+                    {
+                        label: 'Netral',
+                        data: apps.map(app => data[app].Netral),
+                        backgroundColor: SENTIMEN_COLORS.Netral,
+                        borderRadius: 6,
+                        borderSkipped: false
+                    },
+                    {
+                        label: 'Positif',
+                        data: apps.map(app => data[app].Positif),
+                        backgroundColor: SENTIMEN_COLORS.Positif,
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            padding: 20
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255,255,255,.05)'
+                        }
+                    }
+                }
+            }
+        }
+    );
+
+    // ==========================================
+    // RENDER TABEL
+    // ==========================================
+    const table = document.getElementById('comparisonTable');
+
+    let worstApp = '';
+    let worstPercent = 0;
+
+    let bestApp = '';
+    let bestPercent = 999;
+
+    let totalPositif = 0;
+    let totalNetral = 0;
+    let totalNegatif = 0;
+
+    apps.forEach(app => {
+
+        const positif = data[app].Positif;
+        const netral = data[app].Netral;
+        const negatif = data[app].Negatif;
+        
+        const total = positif + netral + negatif;
+        const persenNegatif = ((negatif / total) * 100).toFixed(1);
+        const appColor = APP_COLORS[app];
+        const persenPositif = ((positif / total) * 100).toFixed(1);
+
+        totalPositif += positif;
+        totalNetral += netral;
+        totalNegatif += negatif;
+
+        if (parseFloat(persenNegatif) > worstPercent) {
+            worstPercent = parseFloat(persenNegatif);
+            worstApp = app;
+        }
+
+        if (parseFloat(persenNegatif) < bestPercent) {
+            bestPercent = parseFloat(persenNegatif);
+            bestApp = app;
+        }
+
+        // Tentukan status kepuasan (karena sekarang 3 kelas, persentase negatif sedikit berbeda)
+        let satisfaction = '';
+        let satisfactionColor = '';
+        if (parseFloat(persenNegatif) <= 30) {
+            satisfaction = '✅ Baik';
+            satisfactionColor = 'var(--success)';
+        } else if (parseFloat(persenNegatif) <= 40) {
+            satisfaction = '⚠️ Cukup';
+            satisfactionColor = 'var(--warning)';
+        } else {
+            satisfaction = '❌ Buruk';
+            satisfactionColor = 'var(--danger)';
+        }
+
+        table.innerHTML += `
+        <tr>
+            <td>
+                <span style="display:inline-block; width:12px; height:12px; border-radius:4px; background:${appColor}; margin-right:8px;"></span>
+                <strong>${app}</strong>
+            </td>
+            <td><span style="color:${SENTIMEN_COLORS.Positif}; font-weight:700;">${positif}</span></td>
+            <td><span style="color:${SENTIMEN_COLORS.Netral}; font-weight:700;">${netral}</span></td>
+            <td><span style="color:${SENTIMEN_COLORS.Negatif}; font-weight:700;">${negatif}</span></td>
+            <td>${total}</td>
+            <td><strong>${persenNegatif}%</strong></td>
+            <td style="color:${satisfactionColor}; font-weight:600;">${satisfaction}</td>
+        </tr>
+        `;
+    });
+
+    // ==========================================
+    // UPDATE INSIGHT GRAFIK
+    // ==========================================
+    document.getElementById('worstPercentDisplay').textContent = worstPercent;
+    document.getElementById('bestPercentDisplay').textContent = bestPercent;
+
+    // ==========================================
+    // RENDER INSIGHT
+    // ==========================================
+    const totalAll = totalPositif + totalNetral + totalNegatif;
+    const overallNegPct = ((totalNegatif / totalAll) * 100).toFixed(1);
+    const overallNetPct = ((totalNetral / totalAll) * 100).toFixed(1);
+    const overallPosPct = ((totalPositif / totalAll) * 100).toFixed(1);
+
+    document.getElementById('comparisonInsight').innerHTML = `
+        <div class="kesimpulan-item">
+            <i class="bi bi-database-fill me-2" style="color:var(--primary);"></i>
+            Total data yang dianalisis sebanyak <strong>${totalAll.toLocaleString('id-ID')}</strong> ulasan dari 3 aplikasi.
+        </div>
+
+        <div class="kesimpulan-item">
+            <i class="bi bi-bar-chart-fill me-2" style="color:var(--warning);"></i>
+            Secara keseluruhan, sentimen terdistribusi menjadi: <strong>${overallPosPct}% Positif</strong>, <strong>${overallNetPct}% Netral</strong>, dan <strong>${overallNegPct}% Negatif</strong>.
+        </div>
+
+        <div class="kesimpulan-item">
+            <span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:${APP_COLORS[worstApp]}; margin-right:8px;"></span>
+            Aplikasi <strong>${worstApp}</strong> memiliki persentase sentimen negatif tertinggi sebesar <strong>${worstPercent}%</strong>.
+        </div>
+
+        <div class="kesimpulan-item">
+            <span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:${APP_COLORS[bestApp]}; margin-right:8px;"></span>
+            Aplikasi <strong>${bestApp}</strong> memiliki persentase sentimen negatif terendah sebesar <strong>${bestPercent}%</strong>.
+        </div>
+
+        <div class="kesimpulan-item">
+            <i class="bi bi-graph-up-arrow me-2" style="color:var(--success);"></i>
+            <strong style="color:${APP_COLORS[bestApp]};">${bestApp}</strong> adalah aplikasi dengan tingkat kepuasan pengguna tertinggi, sedangkan <strong style="color:${APP_COLORS[worstApp]};">${worstApp}</strong> memiliki tingkat keluhan terbanyak.
+        </div>
+    `;
+});
+</script>
+
+{% endblock %}
