@@ -1,8 +1,9 @@
+
 from flask import Flask, render_template, jsonify
 import pandas as pd
 import os
 import matplotlib
-matplotlib.use('Agg')  # Wajib untuk backend non-interaktif
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from wordcloud import WordCloud
 import io
@@ -13,15 +14,16 @@ from collections import Counter
 app = Flask(__name__)
 
 # ==========================================
-# LOAD DATASET BARU (dataset_absa_final.csv)
+# LOAD DATASET
 # ==========================================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE_PATH = os.path.join(BASE_DIR, 'data', 'dataset_absa_final.csv')
+DATASET_PATH = os.path.join(BASE_DIR, 'data', 'dataset_absa_final.csv')
 
 df_raw = pd.read_csv(DATASET_PATH)
 df_raw['sentimen'] = df_raw['sentimen'].str.strip().str.capitalize()
-df_raw['aspek']    = df_raw['aspek'].str.strip()
+df_raw['aspek'] = df_raw['aspek'].str.strip()
 df_raw['aplikasi'] = df_raw['aplikasi'].str.strip()
+
 
 APPS   = ['Kredivo', 'Akulaku', 'Easycash']
 ASPEKS = ['Bunga', 'Penagihan', 'Privasi Data']
