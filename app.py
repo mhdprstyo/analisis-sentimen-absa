@@ -15,7 +15,7 @@ app = Flask(__name__)
 # ==========================================
 # LOAD DATASET BARU (dataset_absa_final.csv)
 # ==========================================
-BASE_DIR = os.path.dirname(os.path.abspath(_file_))
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = os.path.join(BASE_DIR, 'data', 'dataset_absa_final.csv')
 
 df_raw = pd.read_csv(DATASET_PATH)
